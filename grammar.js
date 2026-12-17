@@ -430,7 +430,14 @@ module.exports = grammar({
     float_literal: $ =>
       /([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?/,
     bool_literal: $ => choice('true', 'false'),
-    string_literal: $ => seq('"', /[^"]*/, '"'),
+    string_literal: $ => seq(
+      '"',
+      repeat(choice(
+        /[^"\\]+/,
+        /\\./,
+      )),
+      '"'
+    ),
     nil_literal: $ => 'nil',
 
     identifier: $ => /[a-zA-Z_][a-zA-Z0-9_]*/,
