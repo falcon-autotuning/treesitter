@@ -83,10 +83,6 @@ module.exports = grammar({
     ),
 
     // Routine inside a struct.
-    // FIX: inputs is optional — parser.y's input_params has a %empty production,
-    //      so `routine Value -> (int value) { ... }` (no input parens) is valid.
-    // FIX: body uses struct_routine_body (not block) so statements are NOT
-    //      wrapped in a `stmt` node, matching parser.y's routine_body_stmts.
     struct_routine_decl: $ => seq(
       'routine',
       field('name', $.identifier),
@@ -98,7 +94,7 @@ module.exports = grammar({
 
     block: $ => seq(
       '{',
-      repeat(choice($.for_stmt, $.stmt)),
+      repeat($.struct_routine_stmt),
       '}'
     ),
 
@@ -136,12 +132,40 @@ module.exports = grammar({
       $.var_decl_stmt,
       $.assign_stmt,
       $._expr_stmt,
-      $.if_stmt,
+      $.routine_if_stmt,
+    ),
+
+    routine_if_stmt: $ => seq(
+      'if',
+      '(',
+      field('condition', $._expr),
+      ')',
+      '{',
+      repeat($.struct_routine_stmt),
+      '}',
+      repeat($.routine_elif_clause),
+      optional($.routine_else_clause)
+    ),
+
+    routine_elif_clause: $ => seq(
+      'elif',
+      '(',
+      field('condition', $._expr),
+      ')',
+      '{',
+      repeat($.struct_routine_stmt),
+      '}'
+    ),
+
+    routine_else_clause: $ => seq(
+      'else',
+      '{',
+      repeat($.struct_routine_stmt),
+      '}'
     ),
 
     // -----------------------------------------------------------------------
     // Top-level routine declaration
-    // FIX: inputs is optional (same reason as struct_routine_decl)
     // -----------------------------------------------------------------------
     routine_decl: $ => seq(
       'routine',
